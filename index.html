@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#1f7567" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>해강이의 보드게임</title>
+  <style>
+    :root{
+      --bg:#f6f3ea;
+      --panel:#fffdf8;
+      --line:#3f4a4f;
+      --p1:#ff7f6e;
+      --p2:#4f8fe8;
+      --accent:#f2c14e;
+      --soft:#dcebe7;
+      --text:#23292d;
+      --shadow:0 10px 28px rgba(38,47,53,.12);
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+    body{min-height:100dvh;overscroll-behavior-y:contain}
+    button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    button:active{transform:scale(.98)}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif;
+      background:linear-gradient(135deg,#eef6f3,#f8f1df);
+      color:var(--text);
+    }
+    button{font:inherit}
+    .app{max-width:1180px;margin:0 auto;padding:24px}
+    .topbar{
+      display:flex;justify-content:space-between;align-items:center;gap:16px;
+      margin-bottom:18px;
+    }
+    h1{font-size:clamp(24px,4vw,42px);margin:0}
+    .sub{margin:5px 0 0;color:#5f6a70}
+    .card{
+      background:rgba(255,255,255,.88);border:1px solid rgba(63,74,79,.15);
+      border-radius:24px;box-shadow:var(--shadow);
+    }
+    .setup{padding:28px;max-width:680px;margin:60px auto}
+    .setup h2{margin-top:0}
+    .mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .mode-btn{
+      border:2px solid transparent;border-radius:18px;padding:22px 14px;
+      background:#fff;cursor:pointer;font-weight:800;font-size:20px;
+      box-shadow:0 6px 16px rgba(0,0,0,.06);
+    }
+    .mode-btn:hover,.mode-btn.selected{border-color:#1f7567;background:#eaf7f3}
+    .start-btn,.primary{
+      border:0;border-radius:15px;background:#1f7567;color:#fff;
+      padding:14px 22px;font-weight:800;cursor:pointer;
+    }
+    .start-btn{width:100%;margin-top:18px;font-size:18px}
+    .game{display:none}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}
+    .board-wrap{padding:18px}
+    .board{
+      display:grid;
+      grid-template-columns:repeat(7,1fr);
+      grid-template-rows:repeat(6,minmax(78px,1fr));
+      gap:7px;
+      aspect-ratio:7/6;
+      min-height:540px;
+    }
+    .cell{
+      position:relative;display:flex;align-items:center;justify-content:center;text-align:center;
+      padding:8px;border:2px solid rgba(63,74,79,.62);border-radius:14px;
+      background:#fffdf8;font-size:clamp(11px,1.15vw,15px);font-weight:750;
+      line-height:1.25;overflow:hidden;
+    }
+    .cell.start{background:#d7f1e7}
+    .cell.finish{background:#ffe8a9}
+    .cell.bonus{background:#dce9ff}
+    .cell.back{background:#fbe1dd}
+    .cell.forward{background:#dcf1df}
+    .center{
+      grid-column:2/7;grid-row:2/6;border-radius:24px;
+      background:
+        radial-gradient(circle at 20% 20%,rgba(255,255,255,.85),transparent 22%),
+        linear-gradient(135deg,#cfe7e3,#e9dbef);
+      border:2px dashed rgba(63,74,79,.35);
+      display:flex;align-items:center;justify-content:center;
+      text-align:center;padding:30px;color:#385158;
+    }
+    .center strong{display:block;font-size:clamp(22px,3vw,38px);margin-bottom:8px}
+    .token{
+      position:absolute;width:28px;height:28px;border-radius:50%;border:3px solid #fff;
+      box-shadow:0 3px 8px rgba(0,0,0,.28);z-index:3;
+    }
+    .token.p1{background:var(--p1);left:7px;bottom:7px}
+    .token.p2{background:var(--p2);right:7px;bottom:7px}
+    .side{padding:18px;display:flex;flex-direction:column;gap:14px}
+    .status{
+      padding:14px;border-radius:16px;background:#f4f7f6;border:1px solid #dce6e2;
+    }
+    .turn{font-size:20px;font-weight:900}
+    .dice-box{text-align:center;padding:16px;border-radius:18px;background:#fff7df}
+    .dice{
+      width:90px;height:90px;margin:0 auto 12px;border-radius:20px;background:#fff;
+      border:3px solid #39454a;display:grid;place-items:center;font-size:46px;font-weight:900;
+      box-shadow:inset 0 0 0 5px #f5f5f5;
+    }
+    .primary{width:100%;font-size:18px}
+    .primary:disabled{opacity:.45;cursor:not-allowed}
+    .mission{
+      min-height:128px;padding:16px;border-radius:18px;background:#fff;
+      border:1px solid #e1e4e5;
+    }
+    .mission h3{margin:0 0 8px}
+    .log{
+      max-height:220px;overflow:auto;background:#20272b;color:#eaf2ef;
+      padding:12px;border-radius:14px;font-size:13px;line-height:1.55;
+    }
+    .actions{display:flex;gap:8px}
+    .ghost{
+      flex:1;border:1px solid #b8c4c0;background:#fff;border-radius:12px;
+      padding:10px;cursor:pointer;font-weight:700;
+    }
+    .legend{font-size:13px;color:#5f6a70}
+    .hidden{display:none!important}
+    .modal{
+      position:fixed;inset:0;background:rgba(17,23,26,.58);display:grid;place-items:center;
+      padding:20px;z-index:20;
+    }
+    .modal-card{max-width:460px;width:100%;padding:28px;text-align:center}
+    .modal-card h2{font-size:34px;margin:0 0 10px}
+    @media(max-width:860px){
+      .layout{grid-template-columns:1fr}
+      .board{min-height:auto}
+      .side{display:grid;grid-template-columns:1fr 1fr}
+      .mission,.log,.actions,.legend{grid-column:1/-1}
+    }
+    @media(max-width:560px){
+      body{background:#eef6f3}
+      .app{
+        width:100%;
+        max-width:none;
+        padding:max(8px,env(safe-area-inset-top)) 8px max(14px,env(safe-area-inset-bottom));
+      }
+      .setup{
+        margin:18px auto;
+        padding:20px 16px;
+        border-radius:18px;
+      }
+      .setup h2{font-size:24px}
+      .setup p{font-size:14px;line-height:1.55}
+      .mode-grid,.side{grid-template-columns:1fr}
+      .mode-btn{min-height:64px;padding:15px 10px;font-size:18px}
+      .start-btn,.primary{min-height:52px;font-size:17px}
+      .topbar{
+        align-items:flex-start;
+        margin-bottom:10px;
+        gap:8px;
+      }
+      h1{font-size:24px;line-height:1.15}
+      .sub{font-size:12px;margin-top:3px}
+      #newGame{max-width:92px!important;min-height:42px;padding:8px 10px;font-size:13px}
+      .layout{gap:10px}
+      .board-wrap{
+        padding:5px;
+        border-radius:15px;
+        overflow:hidden;
+      }
+      .board{
+        width:100%;
+        min-height:0;
+        aspect-ratio:7/6;
+        gap:3px;
+        grid-template-rows:repeat(6,minmax(0,1fr));
+      }
+      .cell{
+        min-width:0;
+        border-width:1px;
+        border-radius:7px;
+        padding:2px;
+        font-size:clamp(7px,2.25vw,10px);
+        line-height:1.08;
+        overflow-wrap:anywhere;
+        word-break:keep-all;
+      }
+      .center{
+        border-radius:12px;
+        padding:6px;
+        font-size:10px;
+        line-height:1.4;
+      }
+      .center strong{font-size:18px;margin-bottom:3px}
+      .token{
+        width:18px;height:18px;border-width:2px;
+        box-shadow:0 2px 5px rgba(0,0,0,.25);
+      }
+      .token.p1{left:2px;bottom:2px}
+      .token.p2{right:2px;bottom:2px}
+      .side{
+        padding:10px;
+        gap:9px;
+        border-radius:15px;
+      }
+      .status{padding:9px 11px;border-radius:12px}
+      .turn{font-size:17px}
+      #roundText{font-size:12px}
+      .dice-box{
+        display:grid;
+        grid-template-columns:66px 1fr;
+        align-items:center;
+        gap:10px;
+        padding:9px;
+        border-radius:13px;
+      }
+      .dice{
+        width:62px;height:62px;
+        margin:0;
+        border-radius:14px;
+        border-width:2px;
+        font-size:36px;
+      }
+      .mission{
+        min-height:82px;
+        padding:11px;
+        border-radius:13px;
+        font-size:14px;
+      }
+      .mission h3{font-size:15px;margin-bottom:5px}
+      .log{
+        max-height:110px;
+        padding:9px;
+        border-radius:11px;
+        font-size:11px;
+      }
+      .actions{gap:6px}
+      .ghost{min-height:43px;padding:8px;font-size:13px}
+      .legend{font-size:10px;line-height:1.35}
+      .modal{padding:12px}
+      .modal-card{padding:21px 16px;border-radius:18px}
+      .modal-card h2{font-size:28px}
+      .modal-card p{font-size:14px;line-height:1.55}
+    }
+
+    @media(max-width:380px){
+      .app{padding-left:5px;padding-right:5px}
+      .cell{font-size:7px}
+      .board{gap:2px}
+      .center{font-size:8px}
+      .center strong{font-size:15px}
+      .dice-box{grid-template-columns:58px 1fr}
+      .dice{width:54px;height:54px;font-size:31px}
+    }
+
+    @media(orientation:landscape) and (max-height:520px){
+      .app{padding:6px}
+      .topbar{display:none}
+      .layout{grid-template-columns:minmax(0,1fr) 250px;gap:8px}
+      .board-wrap{padding:5px}
+      .board{height:calc(100dvh - 12px);width:auto;max-width:100%;margin:auto;aspect-ratio:7/6}
+      .side{padding:8px;gap:7px;overflow:auto;max-height:calc(100dvh - 12px)}
+      .mission{min-height:64px}
+      .log{max-height:72px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <section id="setup" class="setup card">
+    <h2>게임 모드 선택</h2>
+    <p>6면 주사위를 굴려 한 바퀴를 돌고, 시작 칸 직전의 <b>도착</b> 칸에 먼저 들어오면 승리합니다.</p>
+    <div class="mode-grid">
+      <button class="mode-btn selected" data-mode="1">혼자 하기</button>
+      <button class="mode-btn" data-mode="2">둘이서 하기</button>
+    </div>
+    <button id="startGame" class="start-btn">게임 시작</button>
+  </section>
+
+  <section id="game" class="game">
+    <div class="topbar">
+      <div>
+        <h1>해강이의 보드게임</h1>
+        <p class="sub">미션을 수행하며 도착 칸까지 이동하세요.</p>
+      </div>
+      <button id="newGame" class="ghost" style="max-width:130px">새 게임</button>
+    </div>
+
+    <div class="layout">
+      <div class="board-wrap card">
+        <div id="board" class="board">
+          <div class="center">
+            <div>
+              <strong>🎲 보드게임</strong>
+              주사위를 굴려 이동하고<br>도착한 칸의 미션을 수행하세요.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side card">
+        <div class="status">
+          <div id="turnText" class="turn">플레이어 1 차례</div>
+          <div id="roundText">턴 1</div>
+        </div>
+
+        <div class="dice-box">
+          <div id="dice" class="dice">⚄</div>
+          <button id="rollBtn" class="primary">주사위 굴리기</button>
+        </div>
+
+        <div class="mission">
+          <h3>현재 미션</h3>
+          <div id="missionText">주사위를 굴려 주세요.</div>
+        </div>
+
+        <div id="log" class="log"></div>
+
+        <div class="actions">
+          <button id="resetBtn" class="ghost">처음부터</button>
+          <button id="rulesBtn" class="ghost">규칙 보기</button>
+        </div>
+
+        <div class="legend">
+          정확히 도착하지 않아도, 도착 칸을 지나면 도착 칸에서 멈추도록 설정되어 있습니다.
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card card">
+    <h2 id="modalTitle">승리!</h2>
+    <p id="modalBody"></p>
+    <button id="modalClose" class="primary">확인</button>
+  </div>
+</div>
+
+<script>
+const spaces = [
+  {name:"시작", type:"start"},
+  {name:"춤추기"},
+  {name:"노래 부르기"},
+  {name:"성대모사 하기"},
+  {name:"웃긴 이야기하기"},
+  {name:"한자리에서 5바퀴 돌고 직진하기"},
+  {name:"한 칸 더", bonus:1, type:"forward"},
+  {name:"두 칸 뒤로", bonus:-2, type:"back"},
+  {name:"자유시간"},
+  {name:"나랑 놀기"},
+  {name:"한 칸 뒤로", bonus:-1, type:"back"},
+  {name:"성대모사 하기"},
+  {name:"노래 부르기"},
+  {name:"춤추기"},
+  {name:"시작으로 가기", goto:0, type:"back"},
+  {name:"웃긴 이야기하기"},
+  {name:"두 칸 더", bonus:2, type:"forward"},
+  {name:"두 칸 뒤로", bonus:-2, type:"back"},
+  {name:"한자리에서 5바퀴 돌고 직진하기"},
+  {name:"보너스 문제 획득", type:"bonus"},
+  {name:"도착", type:"finish"}
+];
+
+// 바깥 테두리 시계 방향 좌표: 시작은 좌상단, 도착은 시작 바로 전.
+const coords = [
+  [1,1],[1,2],[1,3],[1,4],[1,5],[1,6],[1,7],
+  [2,7],[3,7],[4,7],[5,7],[6,7],
+  [6,6],[6,5],[6,4],[6,3],[6,2],[6,1],
+  [5,1],[4,1],[3,1]
+];
+
+const bonusQuestions = [
+  "동물 한 마리를 몸으로 표현해 보세요.",
+  "10초 안에 과일 이름 5개를 말해 보세요.",
+  "가장 웃긴 표정을 지어 보세요.",
+  "상대방의 장점 한 가지를 말해 주세요.",
+  "제자리에서 세 번 뛰고 박수 두 번!",
+  "초성 퀴즈: ㅂㄴㄴ (정답: 바나나)",
+  "노래 한 소절을 다른 목소리로 불러 보세요."
+];
+
+let mode = 1;
+let currentPlayer = 0;
+let turn = 1;
+let rolling = false;
+let players = [];
+
+const setup = document.getElementById("setup");
+const game = document.getElementById("game");
+const board = document.getElementById("board");
+const dice = document.getElementById("dice");
+const rollBtn = document.getElementById("rollBtn");
+const turnText = document.getElementById("turnText");
+const roundText = document.getElementById("roundText");
+const missionText = document.getElementById("missionText");
+const log = document.getElementById("log");
+const modal = document.getElementById("modal");
+
+document.querySelectorAll(".mode-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".mode-btn").forEach(x=>x.classList.remove("selected"));
+    btn.classList.add("selected");
+    mode = Number(btn.dataset.mode);
+  });
+});
+
+document.getElementById("startGame").addEventListener("click", startGame);
+document.getElementById("newGame").addEventListener("click", ()=>location.reload());
+document.getElementById("resetBtn").addEventListener("click", resetGame);
+document.getElementById("rulesBtn").addEventListener("click", showRules);
+document.getElementById("modalClose").addEventListener("click", ()=>modal.classList.add("hidden"));
+rollBtn.addEventListener("click", rollDice);
+
+function buildBoard(){
+  document.querySelectorAll(".cell").forEach(x=>x.remove());
+  spaces.forEach((space,index)=>{
+    const cell = document.createElement("div");
+    cell.className = `cell ${space.type||""}`;
+    cell.style.gridRow = coords[index][0];
+    cell.style.gridColumn = coords[index][1];
+    cell.dataset.index = index;
+    cell.innerHTML = `<span>${space.name}</span>`;
+    board.appendChild(cell);
+  });
+}
+
+function startGame(){
+  players = mode === 1
+    ? [{name:"플레이어 1", pos:0, cls:"p1"}]
+    : [{name:"플레이어 1", pos:0, cls:"p1"},{name:"플레이어 2", pos:0, cls:"p2"}];
+  currentPlayer = 0;
+  turn = 1;
+  setup.style.display="none";
+  game.style.display="block";
+  buildBoard();
+  renderTokens();
+  updateStatus();
+  log.innerHTML="";
+  addLog(`${mode===1 ? "혼자 하기" : "둘이서 하기"} 모드가 시작되었습니다.`);
+}
+
+function resetGame(){
+  players.forEach(p=>p.pos=0);
+  currentPlayer=0;
+  turn=1;
+  missionText.textContent="주사위를 굴려 주세요.";
+  dice.textContent="⚄";
+  rollBtn.disabled=false;
+  renderTokens();
+  updateStatus();
+  log.innerHTML="";
+  addLog("게임을 처음부터 다시 시작했습니다.");
+}
+
+function updateStatus(){
+  turnText.textContent = `${players[currentPlayer].name} 차례`;
+  turnText.style.color = currentPlayer===0 ? "var(--p1)" : "var(--p2)";
+  roundText.textContent = `턴 ${turn}`;
+}
+
+function renderTokens(){
+  document.querySelectorAll(".token").forEach(x=>x.remove());
+  players.forEach((p,i)=>{
+    const cell = document.querySelector(`.cell[data-index="${p.pos}"]`);
+    const token = document.createElement("div");
+    token.className=`token ${p.cls}`;
+    token.title=p.name;
+    cell.appendChild(token);
+  });
+}
+
+async function rollDice(){
+  if(rolling) return;
+  rolling=true;
+  rollBtn.disabled=true;
+  missionText.textContent="주사위를 굴리는 중...";
+  let value=1;
+  for(let i=0;i<10;i++){
+    value = Math.floor(Math.random()*6)+1;
+    dice.textContent = ["⚀","⚁","⚂","⚃","⚄","⚅"][value-1];
+    await wait(70+i*8);
+  }
+  addLog(`${players[currentPlayer].name}: 주사위 ${value}`);
+  await movePlayer(value);
+}
+
+async function movePlayer(steps){
+  const player = players[currentPlayer];
+  const finish = spaces.length-1;
+  for(let i=0;i<steps;i++){
+    if(player.pos >= finish) break;
+    player.pos++;
+    renderTokens();
+    await wait(220);
+  }
+  if(player.pos >= finish){
+    player.pos=finish;
+    renderTokens();
+    win(player);
+    return;
+  }
+  await resolveSpace(player);
+}
+
+async function resolveSpace(player, visited = new Set()){
+  const currentIndex = player.pos;
+  const space = spaces[currentIndex];
+
+  // 같은 효과 칸을 다시 밟아 무한 반복되는 상황을 방지합니다.
+  if(visited.has(currentIndex)){
+    addLog("연속 이동이 반복되어 현재 칸에서 멈춥니다.");
+    await wait(500);
+    nextTurn();
+    return;
+  }
+  visited.add(currentIndex);
+
+  missionText.textContent = space.name;
+  addLog(`${player.name} → ${space.name}`);
+
+  if(space.type==="bonus"){
+    const q = bonusQuestions[Math.floor(Math.random()*bonusQuestions.length)];
+    missionText.textContent = `보너스 문제: ${q}`;
+    addLog(`보너스 문제: ${q}`);
+  }
+
+  if(typeof space.goto==="number"){
+    await wait(700);
+    player.pos=space.goto;
+    renderTokens();
+    addLog(`${player.name}이(가) 시작으로 이동했습니다.`);
+    await wait(500);
+    nextTurn();
+    return;
+  }
+
+  if(space.bonus){
+    await wait(700);
+    const direction = space.bonus > 0 ? 1 : -1;
+    const moveCount = Math.abs(space.bonus);
+
+    // 추가 이동도 한 칸씩 보이도록 처리합니다.
+    for(let i=0; i<moveCount; i++){
+      player.pos = Math.max(0, Math.min(spaces.length-1, player.pos + direction));
+      renderTokens();
+      await wait(220);
+    }
+
+    addLog(`${space.bonus>0?"+":""}${space.bonus}칸 이동`);
+
+    if(player.pos===spaces.length-1){
+      win(player);
+      return;
+    }
+
+    // 이동해서 새로 도착한 칸의 효과도 적용합니다.
+    await resolveSpace(player, visited);
+    return;
+  }
+
+  await wait(500);
+  nextTurn();
+}
+
+function nextTurn(){
+  if(mode===2) currentPlayer = (currentPlayer+1)%2;
+  turn++;
+  updateStatus();
+  rollBtn.disabled=false;
+  rolling=false;
+}
+
+function win(player){
+  rolling=false;
+  rollBtn.disabled=true;
+  missionText.textContent=`${player.name} 승리!`;
+  document.getElementById("modalTitle").textContent="🎉 도착!";
+  document.getElementById("modalBody").textContent =
+    mode===1 ? `${turn}턴 만에 도착했습니다.` : `${player.name}이(가) 먼저 도착했습니다.`;
+  modal.classList.remove("hidden");
+  addLog(`${player.name} 승리`);
+}
+
+function showRules(){
+  document.getElementById("modalTitle").textContent="게임 규칙";
+  document.getElementById("modalBody").innerHTML =
+    "① 6면 주사위를 굴립니다.<br>② 나온 숫자만큼 이동합니다.<br>③ 도착한 칸의 미션을 수행합니다.<br>④ 한 바퀴를 돌아 도착 칸에 먼저 들어오면 승리합니다.";
+  modal.classList.remove("hidden");
+}
+
+function addLog(text){
+  const line=document.createElement("div");
+  line.textContent=`• ${text}`;
+  log.prepend(line);
+}
+
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+
+window.addEventListener("resize", () => {
+  requestAnimationFrame(renderTokens);
+});
+document.addEventListener("touchmove", (event) => {
+  if (event.scale && event.scale !== 1) event.preventDefault();
+}, {passive:false});
+
+</script>
+</body>
+</html>
